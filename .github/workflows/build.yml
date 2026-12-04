@@ -20,8 +20,17 @@ jobs:
         with:
           node-version: 20
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
       - name: Install dependencies
         run: npm install
+
+      - name: Install icon generator
+        run: npm install --save-dev @capacitor/assets
 
       - name: Prepare www folder
         run: |
@@ -31,18 +40,29 @@ jobs:
       - name: Initialize Android
         run: npx cap add android
 
+      - name: Generate app icon
+        run: npx capacitor-assets generate --android
+
       - name: Set landscape orientation
         run: |
-          sed -i 's/<activity/<activity android:screenOrientation="landscape"/' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          path = "android/app/src/main/AndroidManifest.xml"
+          tree = ET.parse(path)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+
+          for activity in root.findall(".//activity"):
+              actions = activity.findall(".//action")
+              if any(a.get(ns + "name") == "android.intent.action.MAIN" for a in actions):
+                  activity.set(ns + "screenOrientation", "landscape")
+
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
 
       - name: Sync Android
         run: npx cap sync android
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
 
       - name: Build APK
         run: |
@@ -55,3 +75,4 @@ jobs:
         with:
           name: Drift-Track-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
