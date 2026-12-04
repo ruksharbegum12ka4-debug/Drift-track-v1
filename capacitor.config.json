@@ -1,0 +1,7 @@
+
+{
+  "appId": "com.drifttrack.game",
+  "appName": "Drift Track",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
